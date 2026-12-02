@@ -1,7 +1,6 @@
 <!DOCTYPE html>
 <html lang="vi">
 <head>
-  <script src="/socket.io/socket.io.js"></script>
   <meta charset="UTF-8" />
   <meta name="viewport" content="width=device-width, initial-scale=1.0" />
   <title>UNO CHESS — Cờ Vua Kết Hợp UNO</title>
@@ -9,12 +8,13 @@
   <script src="/socket.io/socket.io.js"></script>
   <style>
     :root {
-      --bg-0: #060911;
-      --bg-1: #0c1220;
-      --bg-2: #141d31;
+      --bg-0: #060912;
+      --bg-1: #0c1324;
+      --bg-2: #141e35;
       --bg-3: #1e293b;
       --border: rgba(148, 163, 184, 0.2);
       --border-cyan: rgba(34, 211, 238, 0.42);
+      --border-indigo: rgba(129, 140, 248, 0.45);
       --text-main: #f1f5f9;
       --text-sub: #94a3b8;
       --text-dim: #64748b;
@@ -22,8 +22,9 @@
       --amber: #facc15;
       --emerald: #34d399;
       --rose: #fb7185;
-      --sq-light: #e4d7c5;
-      --sq-dark: #735949;
+      --indigo: #818cf8;
+      --sq-light: #e5d8c5;
+      --sq-dark: #745a49;
       --font-ui: system-ui, -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, Helvetica, Arial, sans-serif;
       --font-mono: ui-monospace, SFMono-Regular, Menlo, Monaco, Consolas, monospace;
     }
@@ -38,20 +39,20 @@
 
     body {
       font-family: var(--font-ui);
-      background: radial-gradient(circle at 18% 15%, #18233d 0%, #090e1a 55%, #05070e 100%);
+      background: radial-gradient(circle at 15% 12%, #1a2444 0%, #090f1f 52%, #050811 100%);
       color: var(--text-main);
       min-height: 100vh;
       display: flex;
       flex-direction: column;
       overflow-x: hidden;
-      line-height: 1.4;
+      line-height: 1.45;
     }
 
     .hidden { display: none !important; }
     .mono { font-family: var(--font-mono); }
 
     ::-webkit-scrollbar { width: 6px; height: 6px; }
-    ::-webkit-scrollbar-track { background: rgba(15, 23, 42, 0.4); }
+    ::-webkit-scrollbar-track { background: rgba(15, 23, 42, 0.45); }
     ::-webkit-scrollbar-thumb { background: rgba(100, 116, 139, 0.5); border-radius: 99px; }
     ::-webkit-scrollbar-thumb:hover { background: rgba(34, 211, 238, 0.6); }
 
@@ -59,21 +60,28 @@
     .topbar {
       position: sticky;
       top: 0;
-      z-index: 50;
-      background: rgba(12, 18, 32, 0.92);
-      backdrop-filter: blur(10px);
+      z-index: 55;
+      background: rgba(10, 15, 30, 0.94);
+      backdrop-filter: blur(12px);
       border-bottom: 1px solid var(--border);
       padding: 10px 16px;
     }
 
     .topbar-inner {
-      max-width: 1280px;
+      max-width: 1420px;
       margin: 0 auto;
       display: flex;
       flex-wrap: wrap;
       align-items: center;
       justify-content: space-between;
       gap: 10px;
+    }
+
+    .brand-cluster {
+      display: flex;
+      align-items: center;
+      gap: 12px;
+      flex-wrap: wrap;
     }
 
     .brand {
@@ -86,9 +94,10 @@
       width: 38px;
       height: 38px;
       border-radius: 11px;
-      background: linear-gradient(135deg, #ef4444, #facc15, #22d3ee);
+      background: linear-gradient(135deg, #ef4444, #facc15, #22c55e, #22d3ee);
       padding: 2px;
-      box-shadow: 0 4px 16px rgba(34, 211, 238, 0.25);
+      box-shadow: 0 4px 16px rgba(34, 211, 238, 0.28);
+      flex-shrink: 0;
     }
 
     .brand-logo-inner {
@@ -108,11 +117,29 @@
     .brand-title span { color: var(--cyan); }
     .brand-sub { font-size: 11px; color: var(--text-sub); }
 
+    .conn-pill {
+      display: inline-flex;
+      align-items: center;
+      gap: 6px;
+      padding: 5px 10px;
+      border-radius: 99px;
+      font-size: 11.5px;
+      font-weight: 700;
+      border: 1px solid var(--border);
+      background: rgba(15, 23, 42, 0.85);
+      cursor: pointer;
+      transition: all 0.18s ease;
+    }
+    .conn-pill:hover { border-color: var(--border-cyan); }
+    .conn-pill.connected { border-color: rgba(52, 211, 153, 0.45); color: #6ee7b7; background: rgba(6, 78, 59, 0.35); }
+    .conn-pill.disconnected { border-color: rgba(251, 113, 133, 0.45); color: #fda4af; background: rgba(136, 19, 55, 0.3); }
+    .conn-pill.connecting { border-color: rgba(250, 204, 21, 0.45); color: #fde047; background: rgba(113, 63, 18, 0.3); }
+
     .controls {
       display: flex;
       flex-wrap: wrap;
       align-items: center;
-      gap: 8px;
+      gap: 7px;
     }
 
     .mode-group {
@@ -136,7 +163,6 @@
       cursor: pointer;
       transition: all 0.18s ease;
     }
-
     .mode-btn:hover { color: #fff; }
     .mode-btn.active {
       background: linear-gradient(135deg, #22d3ee, #0284c7);
@@ -155,20 +181,22 @@
       cursor: pointer;
       display: inline-flex;
       align-items: center;
+      justify-content: center;
       gap: 5px;
       transition: all 0.15s ease;
     }
-
     .btn:hover:not(:disabled) { background: var(--bg-3); border-color: rgba(148, 163, 184, 0.45); }
     .btn:active:not(:disabled) { transform: scale(0.97); }
-    .btn:disabled { opacity: 0.55; cursor: not-allowed; }
+    .btn:disabled { opacity: 0.5; cursor: not-allowed; }
     .btn-primary { background: linear-gradient(135deg, #22d3ee, #2563eb); color: #06101f; border-color: transparent; }
     .btn-primary:hover:not(:disabled) { filter: brightness(1.08); }
+    .btn-emerald { background: linear-gradient(135deg, #34d399, #059669); color: #052e16; border-color: transparent; }
+    .btn-emerald:hover:not(:disabled) { filter: brightness(1.08); }
     .btn-indigo { background: #4f46e5; border-color: #6366f1; color: #fff; }
     .btn-indigo:hover:not(:disabled) { background: #4338ca; }
-    .btn-amber { background: rgba(250, 204, 21, 0.15); border-color: rgba(250, 204, 21, 0.45); color: #fde047; }
-    .btn-amber:hover:not(:disabled) { background: rgba(250, 204, 21, 0.25); }
-    .btn-danger { background: rgba(225, 29, 72, 0.85); border-color: #fb7185; color: #fff; }
+    .btn-amber { background: rgba(250, 204, 21, 0.16); border-color: rgba(250, 204, 21, 0.48); color: #fde047; }
+    .btn-amber:hover:not(:disabled) { background: rgba(250, 204, 21, 0.26); }
+    .btn-danger { background: rgba(225, 29, 72, 0.88); border-color: #fb7185; color: #fff; }
     .btn-danger:hover:not(:disabled) { background: #e11d48; }
 
     /* AI Toggle Switch */
@@ -186,7 +214,7 @@
       transition: all 0.18s ease;
     }
     .ai-toggle-pill:hover { border-color: var(--border-cyan); }
-    .ai-toggle-pill.locked { opacity: 0.65; cursor: not-allowed; border-color: rgba(250, 204, 21, 0.45); }
+    .ai-toggle-pill.locked { opacity: 0.7; cursor: not-allowed; border-color: rgba(250, 204, 21, 0.45); }
 
     .switch-track {
       width: 36px;
@@ -210,38 +238,56 @@
     }
     .switch-track.on .switch-thumb { transform: translateX(17px); }
 
-    /* ================= MAIN LAYOUT ================= */
+    /* ================= 3-COLUMN DESKTOP GAME LAYOUT ================= */
     .main-grid {
       flex: 1;
-      max-width: 1280px;
+      max-width: 1420px;
       width: 100%;
       margin: 0 auto;
       padding: 14px;
       display: grid;
-      grid-template-columns: minmax(0, 1.35fr) minmax(300px, 0.95fr);
+      grid-template-columns: minmax(270px, 320px) minmax(420px, 560px) minmax(270px, 320px);
+      justify-content: center;
       gap: 16px;
       align-items: start;
     }
-    @media (max-width: 980px) { .main-grid { grid-template-columns: 1fr; } }
 
-    .left-col { display: flex; flex-direction: column; align-items: center; gap: 10px; }
-    .right-col { display: flex; flex-direction: column; gap: 12px; }
+    .col-left { display: flex; flex-direction: column; gap: 12px; }
+    .col-center { display: flex; flex-direction: column; align-items: center; gap: 10px; }
+    .col-right { display: flex; flex-direction: column; gap: 12px; }
+
+    @media (max-width: 1180px) {
+      .main-grid {
+        grid-template-columns: minmax(0, 1.3fr) minmax(280px, 0.9fr);
+      }
+      .col-center { grid-column: 1; grid-row: 1 / span 2; }
+      .col-left { grid-column: 2; grid-row: 1; }
+      .col-right { grid-column: 2; grid-row: 2; }
+    }
+
+    @media (max-width: 860px) {
+      .main-grid { grid-template-columns: 1fr; }
+      .col-center { grid-column: 1; grid-row: 1; }
+      .col-left { grid-column: 1; grid-row: 2; }
+      .col-right { grid-column: 1; grid-row: 3; }
+    }
 
     .card-box {
       width: 100%;
-      background: rgba(15, 23, 42, 0.85);
+      background: rgba(15, 23, 42, 0.86);
       border: 1px solid var(--border);
       border-radius: 16px;
       padding: 14px;
-      box-shadow: 0 12px 30px rgba(0, 0, 0, 0.35);
+      box-shadow: 0 12px 30px rgba(0, 0, 0, 0.38);
     }
     .card-box.cyan-border { border-color: var(--border-cyan); }
+    .card-box.indigo-border { border-color: var(--border-indigo); }
 
-    /* ================= STATUS BARS ================= */
+    /* ================= STATUS BARS & OPPONENT-LEFT BANNER ================= */
     .board-bar {
       width: 100%;
       max-width: 560px;
-      background: rgba(15, 23, 42, 0.86);
+      background: rgba(15, 23, 42, 0.88);
       border: 1px solid var(--border);
       border-radius: 13px;
       padding: 9px 14px;
@@ -251,7 +297,31 @@
       justify-content: space-between;
       gap: 8px;
     }
-    .online-bar { background: rgba(30, 27, 75, 0.85); border-color: rgba(129, 140, 248, 0.5); }
+    .online-bar { background: rgba(30, 27, 75, 0.88); border-color: rgba(129, 140, 248, 0.55); }
+
+    .opp-left-banner {
+      width: 100%;
+      max-width: 560px;
+      background: linear-gradient(135deg, rgba(120, 53, 15, 0.92), rgba(30, 27, 75, 0.95));
+      border: 2px solid #facc15;
+      border-radius: 14px;
+      padding: 12px 14px;
+      box-shadow: 0 0 24px rgba(250, 204, 21, 0.25);
+      display: flex;
+      flex-direction: column;
+      gap: 10px;
+    }
+    .opp-left-banner-msg {
+      font-size: 13px;
+      font-weight: 700;
+      color: #fef9c3;
+      line-height: 1.45;
+    }
+    .opp-left-actions {
+      display: flex;
+      flex-wrap: wrap;
+      gap: 8px;
+    }
 
     .turn-dot {
       width: 13px;
@@ -282,6 +352,7 @@
     .pill-cyan { background: rgba(34, 211, 238, 0.16); border: 1px solid rgba(34, 211, 238, 0.45); color: #67e8f9; }
     .pill-emerald { background: rgba(52, 211, 153, 0.16); border: 1px solid rgba(52, 211, 153, 0.45); color: #6ee7b7; }
     .pill-amber { background: rgba(250, 204, 21, 0.16); border: 1px solid rgba(250, 204, 21, 0.45); color: #fde047; }
+    .pill-rose { background: rgba(251, 113, 133, 0.16); border: 1px solid rgba(251, 113, 133, 0.45); color: #fda4af; }
 
     .opp-cards-row { display: flex; align-items: center; margin-top: 3px; }
     .opp-card-back {
@@ -304,7 +375,7 @@
     .targeting-bar {
       width: 100%;
       max-width: 560px;
-      background: rgba(8, 51, 68, 0.92);
+      background: rgba(8, 51, 68, 0.94);
       border: 1px solid rgba(34, 211, 238, 0.65);
       border-radius: 12px;
       padding: 8px 14px;
@@ -372,12 +443,12 @@
       font-size: 10px;
       font-weight: 800;
       pointer-events: none;
-      opacity: 0.78;
+      opacity: 0.82;
     }
     .coord-rank { top: 2px; left: 3px; }
     .coord-file { bottom: 1px; right: 3px; }
     .square.light .coord-rank, .square.light .coord-file { color: #5b4232; }
-    .square.dark .coord-rank, .square.dark .coord-file { color: #e4d7c5; }
+    .square.dark .coord-rank, .square.dark .coord-file { color: #e5d8c5; }
 
     .piece-svg {
       width: 84%;
@@ -487,8 +558,8 @@
     /* ================= UNO HAND ================= */
     .hand-box {
       width: 100%;
-      max-width: 580px;
-      background: rgba(15, 23, 42, 0.8);
+      max-width: 560px;
+      background: rgba(15, 23, 42, 0.84);
       border: 1px solid var(--border);
       border-radius: 16px;
       padding: 10px 12px 6px;
@@ -500,6 +571,8 @@
       justify-content: space-between;
       font-size: 12px;
       margin-bottom: 4px;
+      gap: 8px;
+      flex-wrap: wrap;
     }
 
     .uno-hand {
@@ -512,8 +585,8 @@
 
     .uno-card {
       position: relative;
-      width: 80px;
-      height: 114px;
+      width: 78px;
+      height: 112px;
       border-radius: 12px;
       padding: 5px;
       cursor: pointer;
@@ -621,14 +694,14 @@
     .uno-card:hover .card-tooltip { opacity: 1; }
 
     @media (max-width: 600px) {
-      .uno-card { width: 64px; height: 94px; margin-left: -12px; }
+      .uno-card { width: 62px; height: 92px; margin-left: -12px; }
       .uno-center { font-size: 20px; }
       .uno-corner { font-size: 11px; }
     }
 
-    /* ================= RIGHT PANEL ================= */
+    /* ================= SIDE PANELS ================= */
     .panel-title {
-      font-size: 13px;
+      font-size: 12.5px;
       font-weight: 800;
       letter-spacing: 0.5px;
       text-transform: uppercase;
@@ -658,7 +731,7 @@
       align-items: center;
       justify-content: space-between;
       gap: 8px;
-      font-size: 12px;
+      font-size: 11.5px;
       margin-bottom: 6px;
     }
     .advisor-opt.best { border-color: rgba(250, 204, 21, 0.45); background: rgba(250, 204, 21, 0.1); color: #fef08a; }
@@ -671,8 +744,8 @@
     }
 
     .uno-mini {
-      width: 62px;
-      height: 90px;
+      width: 60px;
+      height: 88px;
       border-radius: 10px;
       border: 2px solid #fff;
       position: relative;
@@ -691,19 +764,19 @@
     }
     .uno-deck-back:hover { border-color: var(--cyan); transform: translateY(-2px); }
 
-    .captured-strip {
+    .stat-row {
       display: flex;
-      flex-wrap: wrap;
-      gap: 6px;
-      margin-top: 8px;
-      padding-top: 8px;
-      border-top: 1px solid var(--border);
+      justify-content: space-between;
+      align-items: center;
+      padding: 6px 0;
+      border-bottom: 1px solid rgba(148, 163, 184, 0.12);
       font-size: 12px;
       color: var(--text-sub);
     }
+    .stat-row:last-child { border-bottom: none; }
 
     .history-list {
-      height: 165px;
+      height: 290px;
       overflow-y: auto;
       display: flex;
       flex-direction: column;
@@ -719,10 +792,10 @@
       color: #cbd5e1;
     }
 
-    /* ================= LOBBY ================= */
+    /* ================= ONLINE LOBBY & LIVE ROOM BROWSER ================= */
     .lobby-wrap {
       flex: 1;
-      max-width: 820px;
+      max-width: 1040px;
       width: 100%;
       margin: 0 auto;
       padding: 20px 14px;
@@ -742,15 +815,21 @@
     }
     .input-field:focus { border-color: var(--cyan); }
 
+    .grid-3 {
+      display: grid;
+      grid-template-columns: repeat(3, minmax(0, 1fr));
+      gap: 12px;
+    }
     .grid-2 {
       display: grid;
       grid-template-columns: repeat(2, minmax(0, 1fr));
       gap: 12px;
     }
+    @media (max-width: 820px) { .grid-3 { grid-template-columns: 1fr; } }
     @media (max-width: 680px) { .grid-2 { grid-template-columns: 1fr; } }
 
     .sub-card {
-      background: rgba(6, 9, 17, 0.72);
+      background: rgba(6, 9, 17, 0.74);
       border: 1px solid var(--border);
       border-radius: 13px;
       padding: 14px;
@@ -758,16 +837,127 @@
       flex-direction: column;
       gap: 10px;
     }
+    .sub-card.highlight-emerald {
+      border-color: rgba(52, 211, 153, 0.45);
+      background: linear-gradient(155deg, rgba(6, 78, 59, 0.28), rgba(6, 9, 17, 0.85));
+    }
 
-    .room-item {
-      background: rgba(6, 9, 17, 0.85);
-      border: 1px solid var(--border);
-      border-radius: 11px;
+    .stats-strip {
+      display: flex;
+      flex-wrap: wrap;
+      gap: 8px;
       padding: 10px 12px;
+      border-radius: 12px;
+      background: rgba(6, 9, 17, 0.78);
+      border: 1px solid var(--border);
+      margin-bottom: 12px;
+    }
+    .stat-chip {
+      display: inline-flex;
+      align-items: center;
+      gap: 6px;
+      padding: 5px 11px;
+      border-radius: 8px;
+      background: rgba(15, 23, 42, 0.85);
+      border: 1px solid rgba(148, 163, 184, 0.16);
+      font-size: 12px;
+      font-weight: 700;
+      color: #e2e8f0;
+    }
+    .stat-chip strong { color: #fff; font-family: var(--font-mono); }
+
+    .browser-toolbar {
+      display: flex;
+      flex-wrap: wrap;
+      align-items: center;
+      justify-content: space-between;
+      gap: 8px;
+      margin-bottom: 12px;
+    }
+
+    .filter-group {
+      display: flex;
+      flex-wrap: wrap;
+      gap: 4px;
+      background: rgba(6, 9, 17, 0.8);
+      padding: 4px;
+      border-radius: 10px;
+      border: 1px solid var(--border);
+    }
+    .filter-btn {
+      border: none;
+      background: transparent;
+      color: var(--text-sub);
+      font-size: 12px;
+      font-weight: 700;
+      padding: 6px 11px;
+      border-radius: 7px;
+      cursor: pointer;
+      transition: all 0.15s ease;
+    }
+    .filter-btn:hover { color: #fff; }
+    .filter-btn.active { background: #1e293b; color: #fff; box-shadow: inset 0 0 0 1px rgba(34, 211, 238, 0.45); }
+
+    .rooms-grid {
+      display: grid;
+      grid-template-columns: repeat(2, minmax(0, 1fr));
+      gap: 10px;
+      max-height: 360px;
+      overflow-y: auto;
+      padding-right: 4px;
+    }
+    @media (max-width: 720px) { .rooms-grid { grid-template-columns: 1fr; } }
+
+    .room-card {
+      background: rgba(8, 13, 25, 0.9);
+      border: 1px solid var(--border);
+      border-radius: 13px;
+      padding: 12px 14px;
+      display: flex;
+      flex-direction: column;
+      gap: 8px;
+      transition: border-color 0.18s ease, transform 0.18s ease;
+    }
+    .room-card.waiting { border-color: rgba(52, 211, 153, 0.4); }
+    .room-card.waiting:hover { border-color: #34d399; transform: translateY(-1px); }
+    .room-card.playing { border-color: rgba(251, 113, 133, 0.3); opacity: 0.92; }
+
+    .room-card-top {
       display: flex;
       align-items: center;
       justify-content: space-between;
       gap: 8px;
+    }
+    .room-code-tag {
+      font-family: var(--font-mono);
+      font-size: 16px;
+      font-weight: 900;
+      letter-spacing: 2px;
+      color: #fde047;
+    }
+    .room-matchup {
+      font-size: 13px;
+      color: #e2e8f0;
+      display: flex;
+      flex-wrap: wrap;
+      align-items: center;
+      gap: 6px;
+    }
+    .room-card-bottom {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 8px;
+      padding-top: 6px;
+      border-top: 1px solid rgba(148, 163, 184, 0.12);
+    }
+    .room-meta {
+      font-size: 11.5px;
+      color: var(--text-sub);
+      display: flex;
+      align-items: center;
+      gap: 8px;
+      flex-wrap: wrap;
     }
 
     /* ================= MODALS & TOAST ================= */
@@ -792,7 +982,7 @@
       padding: 20px;
       box-shadow: 0 24px 60px rgba(0, 0, 0, 0.75);
     }
-    .modal-box.wide { max-width: 640px; max-height: 85vh; overflow-y: auto; }
+    .modal-box.wide { max-width: 650px; max-height: 85vh; overflow-y: auto; }
 
     .promo-grid {
       display: grid;
@@ -824,16 +1014,17 @@
       background: rgba(9, 14, 26, 0.96);
       border: 1px solid var(--border-cyan);
       color: #fff;
-      padding: 9px 16px;
-      border-radius: 11px;
-      font-size: 12.5px;
+      padding: 10px 18px;
+      border-radius: 12px;
+      font-size: 13px;
       font-weight: 700;
       z-index: 95;
       opacity: 0;
       pointer-events: none;
       transition: opacity 0.25s ease;
-      box-shadow: 0 12px 30px rgba(0, 0, 0, 0.65);
+      box-shadow: 0 12px 30px rgba(0, 0, 0, 0.7);
       text-align: center;
+      max-width: 92vw;
     }
     #toast.show { opacity: 1; }
   </style>
@@ -843,19 +1034,25 @@
   <!-- TOP NAVIGATION -->
   <header class="topbar">
     <div class="topbar-inner">
-      <div class="brand">
-        <div class="brand-logo"><div class="brand-logo-inner">UC</div></div>
-        <div>
-          <div class="brand-title">UNO <span>CHESS</span></div>
-          <div class="brand-sub">Cờ Vua Kết Hợp Chiến Thuật UNO</div>
+      <div class="brand-cluster">
+        <div class="brand">
+          <div class="brand-logo"><div class="brand-logo-inner">UC</div></div>
+          <div>
+            <div class="brand-title">UNO <span>CHESS</span></div>
+            <div class="brand-sub">Cờ Vua Kết Hợp Chiến Thuật UNO</div>
+          </div>
         </div>
+
+        <button id="topbar-conn-pill" class="conn-pill connecting" onclick="handleConnPillClick()" title="Nhấn để mở Sảnh Online hoặc kết nối lại">
+          🟡 Đang kiểm tra máy chủ...
+        </button>
       </div>
 
       <div class="controls">
         <div class="mode-group">
           <button id="btn-mode-ai" class="mode-btn active" onclick="setGameMode('ai')">🤖 Đấu AI</button>
           <button id="btn-mode-pvp" class="mode-btn" onclick="setGameMode('pvp')">👥 2 Người</button>
-          <button id="btn-mode-online" class="mode-btn" onclick="setGameMode('online')">🌐 Online</button>
+          <button id="btn-mode-online" class="mode-btn" onclick="setGameMode('online')">🌐 Sảnh Online</button>
           <button id="btn-mode-localtab" class="mode-btn" onclick="setGameMode('localtab')">🪟 2 Tab</button>
         </div>
 
@@ -868,6 +1065,7 @@
         <button id="btn-undo" class="btn" onclick="undoMove()">↩️ Hoàn tác</button>
         <button id="btn-new-game" class="btn btn-indigo" onclick="newGame()">🔄 Ván mới</button>
 
+        <button id="btn-quick-rematch-top" class="btn btn-emerald hidden" onclick="quickMatchOnline(true)">⚡ Tìm phòng mới</button>
         <button id="btn-surrender" class="btn btn-danger hidden" onclick="surrenderOnline()">🏳️ Đầu hàng</button>
         <button id="btn-leave-room" class="btn hidden" onclick="leaveOnlineRoom()">🚪 Rời phòng</button>
 
@@ -877,14 +1075,14 @@
     </div>
   </header>
 
-  <!-- ONLINE LOBBY (SOCKET.IO) -->
+  <!-- ONLINE LOBBY & LIVE ROOM BROWSER (SOCKET.IO) -->
   <section id="online-lobby" class="lobby-wrap hidden">
     <div class="card-box cyan-border">
       <div style="display:flex; flex-wrap:wrap; justify-content:space-between; align-items:center; gap:10px; margin-bottom:14px; border-bottom:1px solid var(--border); padding-bottom:12px;">
         <div>
-          <h2 style="font-size:20px; font-weight:900; color:#fff;">🌐 Sảnh Đấu Online (Socket.IO)</h2>
+          <h2 style="font-size:20px; font-weight:900; color:#fff;">🌐 Sảnh Đấu Online — Live Room Browser</h2>
           <p style="font-size:12px; color:var(--text-sub); margin-top:3px;">
-            Chế độ Online tự động <strong style="color:#fde047;">tắt &amp; khóa Hỗ trợ AI 🔒</strong> để đảm bảo công bằng tuyệt đối.
+            Chế độ Online tự động <strong style="color:#fde047;">tắt &amp; khóa Hỗ trợ AI 🔒</strong>. Khi đối thủ thoát, slot phòng tự giải phóng để đón người mới.
           </p>
         </div>
         <button class="btn" onclick="setGameMode('ai')">← Quay lại Đấu AI</button>
@@ -895,45 +1093,79 @@
         <div id="socket-status-text" style="font-size:12.5px; color:#cbd5e1;">⏳ Đang kiểm tra kết nối máy chủ Socket.IO...</div>
         <div id="socket-fallback-actions" class="hidden" style="display:flex; gap:6px; flex-wrap:wrap;">
           <button class="btn btn-amber" onclick="setGameMode('localtab')">🪟 Thử Đấu 2 Tab</button>
-          <button class="btn" onclick="initSocketIO(true)">🔄 Thử kết nối lại</button>
+          <button class="btn" onclick="initSocketIO(true)">🔄 Kết nối lại</button>
         </div>
       </div>
 
-      <!-- Display Name -->
-      <div style="margin-bottom:14px;">
-        <label style="display:block; font-size:11px; font-weight:800; text-transform:uppercase; color:var(--text-sub); margin-bottom:5px;">Tên hiển thị của bạn</label>
-        <input id="player-name-input" class="input-field" style="max-width:320px;" type="text" maxlength="20" placeholder="Nhập tên của bạn (VD: Kỳ Thủ UNO)..." />
+      <!-- Player Display Name -->
+      <div style="margin-bottom:14px; display:flex; flex-wrap:wrap; align-items:flex-end; justify-content:space-between; gap:10px;">
+        <div style="flex:1; min-width:220px; max-width:360px;">
+          <label style="display:block; font-size:11px; font-weight:800; text-transform:uppercase; color:var(--text-sub); margin-bottom:5px;">Tên hiển thị của bạn</label>
+          <input id="player-name-input" class="input-field" type="text" maxlength="20" placeholder="Nhập tên của bạn (VD: Kỳ Thủ UNO)..." />
+        </div>
+        <div style="font-size:11.5px; color:var(--text-dim);">
+          Tên này sẽ hiển thị trực tiếp trên Sảnh phòng và bàn đấu.
+        </div>
       </div>
 
-      <!-- Create / Join Room -->
-      <div class="grid-2" style="margin-bottom:16px;">
+      <!-- 3 Primary Actions: Quick Match / Create Room / Join Code -->
+      <div class="grid-3" style="margin-bottom:18px;">
+        <div class="sub-card highlight-emerald">
+          <strong style="color:#6ee7b7; font-size:14px;">⚡ Tự động tìm phòng (Ghép nhanh)</strong>
+          <p style="font-size:12px; color:var(--text-sub); flex:1;">Tự tìm phòng đang chờ 1/2 để vào đấu ngay, hoặc tự tạo phòng mới nếu chưa có.</p>
+          <button id="btn-quick-match" class="btn btn-emerald" style="padding:10px;" onclick="quickMatchOnline(false)">⚡ Ghép nhanh ngay</button>
+        </div>
+
         <div class="sub-card">
-          <strong style="color:var(--cyan); font-size:14px;">➕ Tạo Phòng Mới (Cầm Trắng)</strong>
-          <p style="font-size:12px; color:var(--text-sub);">Tạo mã phòng 6 ký tự trên server Node.js và gửi cho đối thủ.</p>
-          <button id="btn-create-sio" class="btn btn-primary" style="justify-content:center; padding:10px;" onclick="createSocketRoom()">Tạo phòng ngay</button>
+          <strong style="color:var(--cyan); font-size:14px;">➕ Tạo Phòng Riêng (Cầm Trắng)</strong>
+          <p style="font-size:12px; color:var(--text-sub); flex:1;">Tạo phòng mã 6 ký tự trên server và gửi cho bạn bè cùng vào thi đấu.</p>
+          <button id="btn-create-sio" class="btn btn-primary" style="padding:10px;" onclick="createSocketRoom()">➕ Tạo phòng mới</button>
         </div>
 
         <div class="sub-card">
           <strong style="color:var(--amber); font-size:14px;">🔑 Vào Phòng Bằng Mã (Cầm Đen)</strong>
-          <p style="font-size:12px; color:var(--text-sub);">Nhập mã phòng 6 ký tự từ bạn bè để vào thi đấu.</p>
+          <p style="font-size:12px; color:var(--text-sub); flex:1;">Nhập mã phòng 6 ký tự từ bạn bè để vào thẳng bàn đấu.</p>
           <div style="display:flex; gap:6px;">
-            <input id="sio-join-code" class="input-field mono" maxlength="6" placeholder="VD: A1B2C3" style="text-transform:uppercase; letter-spacing:2px; font-weight:800;" />
+            <input id="sio-join-code" class="input-field mono" maxlength="6" placeholder="VD: A1B2C3" style="text-transform:uppercase; letter-spacing:2px; font-weight:800;" onkeydown="if(event.key==='Enter') joinSocketRoom()" />
             <button id="btn-join-sio" class="btn btn-amber" onclick="joinSocketRoom()">Vào</button>
           </div>
         </div>
       </div>
 
-      <!-- Waiting Rooms List -->
-      <div>
-        <div style="display:flex; justify-content:space-between; align-items:center; margin-bottom:8px;">
-          <strong style="font-size:12px; text-transform:uppercase; color:var(--text-sub);">📋 Phòng Đang Chờ Trên Server</strong>
-          <div style="display:flex; align-items:center; gap:8px;">
-            <span id="sio-rooms-count" style="font-size:12px; color:var(--cyan); font-weight:700;">0 phòng</span>
-            <button class="btn" style="padding:4px 9px; font-size:11px;" onclick="refreshSocketRooms()">🔄 Làm mới</button>
+      <!-- LIVE ROOM BROWSER -->
+      <div style="border-top:1px solid var(--border); padding-top:14px;">
+        <div style="display:flex; flex-wrap:wrap; align-items:center; justify-content:space-between; gap:8px; margin-bottom:10px;">
+          <h3 style="font-size:14px; font-weight:900; color:#fff; letter-spacing:0.4px; text-transform:uppercase;">
+            🏟️ Tất Cả Các Phòng Đang Chạy
+          </h3>
+          <button class="btn" style="padding:5px 10px;" onclick="refreshSocketRooms(true)">🔄 Làm mới</button>
+        </div>
+
+        <!-- Real-time Stats Strip -->
+        <div class="stats-strip">
+          <div class="stat-chip">👥 Đang online: <strong id="stat-online-users">0</strong></div>
+          <div class="stat-chip">🏠 Tổng phòng: <strong id="stat-total-rooms">0</strong></div>
+          <div class="stat-chip" style="color:#6ee7b7;">🟢 Đang chờ: <strong id="stat-waiting-rooms">0</strong></div>
+          <div class="stat-chip" style="color:#fda4af;">🔴 Đang đấu: <strong id="stat-playing-rooms">0</strong></div>
+        </div>
+
+        <!-- Filter & Search Bar -->
+        <div class="browser-toolbar">
+          <div class="filter-group">
+            <button id="filter-all" class="filter-btn active" onclick="setRoomFilter('all')">Tất cả</button>
+            <button id="filter-waiting" class="filter-btn" onclick="setRoomFilter('waiting')">🟢 Đang chờ (1/2)</button>
+            <button id="filter-playing" class="filter-btn" onclick="setRoomFilter('playing')">🔴 Đang đấu (2/2)</button>
+          </div>
+          <div style="flex:1; min-width:200px; max-width:300px;">
+            <input id="room-search-input" class="input-field" style="padding:7px 11px; font-size:12.5px;" type="text" placeholder="🔍 Tìm mã phòng hoặc tên người chơi..." oninput="renderRoomsBrowser()" />
           </div>
         </div>
-        <div id="sio-rooms-list" class="grid-2" style="max-height:210px; overflow-y:auto;">
-          <div style="grid-column:1/-1; text-align:center; font-size:12px; color:var(--text-dim); padding:14px;">Chưa có phòng nào đang chờ.</div>
+
+        <!-- Rooms Cards Container -->
+        <div id="sio-rooms-list" class="rooms-grid">
+          <div style="grid-column:1/-1; text-align:center; font-size:12.5px; color:var(--text-dim); padding:24px;">
+            Chưa có phòng nào đang hoạt động. Hãy bấm <strong>Ghép nhanh</strong> hoặc <strong>Tạo phòng mới</strong>!
+          </div>
         </div>
       </div>
     </div>
@@ -961,13 +1193,13 @@
         <div class="sub-card">
           <strong style="color:var(--cyan); font-size:14px;">➕ Tạo Phòng 2 Tab (Cầm Trắng)</strong>
           <p style="font-size:12px; color:var(--text-sub);">Bấm tạo phòng ở Tab 1, sau đó mở Tab 2 và nhập mã phòng.</p>
-          <button class="btn btn-primary" style="justify-content:center; padding:10px;" onclick="createLocalTabRoom()">Tạo phòng 2 Tab ngay</button>
+          <button class="btn btn-primary" style="padding:10px;" onclick="createLocalTabRoom()">Tạo phòng 2 Tab ngay</button>
         </div>
         <div class="sub-card">
           <strong style="color:var(--amber); font-size:14px;">🔑 Vào Phòng 2 Tab (Cầm Đen)</strong>
           <p style="font-size:12px; color:var(--text-sub);">Nhập mã phòng 6 ký tự từ Tab 1 để ghép trận ngay.</p>
           <div style="display:flex; gap:6px;">
-            <input id="localtab-join-code" class="input-field mono" maxlength="6" placeholder="VD: T12345" style="text-transform:uppercase; letter-spacing:2px; font-weight:800;" />
+            <input id="localtab-join-code" class="input-field mono" maxlength="6" placeholder="VD: T12345" style="text-transform:uppercase; letter-spacing:2px; font-weight:800;" onkeydown="if(event.key==='Enter') joinLocalTabRoom()" />
             <button class="btn btn-amber" onclick="joinLocalTabRoom()">Vào</button>
           </div>
         </div>
@@ -975,18 +1207,92 @@
     </div>
   </section>
 
-  <!-- MAIN GAME VIEW -->
+  <!-- MAIN 3-COLUMN GAME VIEW -->
   <main id="game-main" class="main-grid">
-    <!-- LEFT: BOARD & HAND -->
-    <section class="left-col">
+
+    <!-- COLUMN 1 (LEFT): AI ADVISOR + DECK/DISCARD -->
+    <aside class="col-left">
+      <!-- AI TACTICAL ADVISOR -->
+      <div class="card-box cyan-border">
+        <div class="panel-title">
+          <span><span id="panel-ai-icon">🧠</span> Cố Vấn Chiến Thuật AI</span>
+          <div id="panel-ai-toggle" class="ai-toggle-pill" style="padding:3px 8px;" onclick="toggleAiSupport()">
+            <span id="panel-ai-label" style="color:var(--cyan);">Bật</span>
+            <div id="panel-ai-track" class="switch-track on"><div class="switch-thumb"></div></div>
+          </div>
+        </div>
+
+        <div id="advisor-online-locked" class="hidden" style="background:rgba(6,9,17,0.82); border:1px solid rgba(250,204,21,0.4); border-radius:12px; padding:16px; text-align:center;">
+          <div style="font-size:24px; margin-bottom:6px;">🔒</div>
+          <div style="font-size:13px; font-weight:800; color:#fde047; margin-bottom:4px;">Đã tắt &amp; khóa khi đấu Online</div>
+          <div style="font-size:12px; color:var(--text-sub);">Cố vấn AI bị vô hiệu hóa hoàn toàn trong chế độ Online (Socket.IO) và Đấu 2 Tab để đảm bảo chơi công bằng.</div>
+        </div>
+
+        <div id="advisor-offline-off" class="hidden" style="background:rgba(6,9,17,0.7); border:1px solid var(--border); border-radius:12px; padding:14px; text-align:center;">
+          <div style="font-size:13px; font-weight:700; color:#cbd5e1; margin-bottom:6px;">Hỗ trợ AI đang tắt</div>
+          <div style="font-size:12px; color:var(--text-sub); margin-bottom:10px;">Mũi tên gợi ý và huy hiệu đề xuất bài đã được ẩn.</div>
+          <button class="btn btn-primary" onclick="toggleAiSupport()">⚡ Bật lại Hỗ trợ AI</button>
+        </div>
+
+        <div id="advisor-active-content">
+          <button class="btn btn-primary" style="width:100%; padding:9px;" onclick="runAdvisor(true)">
+            ✨ Phân tích &amp; Đề xuất nước tốt nhất
+          </button>
+          <div id="advisor-main" class="advisor-main">Đang phân tích thế cờ và bài UNO trên tay...</div>
+          <div id="advisor-top3"></div>
+        </div>
+      </div>
+
+      <!-- DISCARD PILE & DRAW DECK -->
+      <div class="card-box">
+        <div class="panel-title" style="color:#cbd5e1;">
+          <span>🎴 Chồng Bài &amp; Rút Bài</span>
+          <span style="font-size:11px; color:#fde047; text-transform:none;">Cùng màu = +1 lá!</span>
+        </div>
+        <div class="deck-row">
+          <div style="text-align:center;">
+            <div class="uno-mini uno-deck-back" onclick="manualDrawCard()" title="Bấm để rút 1 lá bài">
+              <div style="width:34px; height:34px; border-radius:50%; background:linear-gradient(135deg,#ef4444,#facc15,#22d3ee); display:flex; align-items:center; justify-content:center; font-weight:900; font-size:10px; color:#06101f;">UNO</div>
+              <span style="font-size:10px; font-weight:800; color:var(--cyan); margin-top:4px;">+ Rút</span>
+            </div>
+            <div style="font-size:11px; color:var(--text-sub); margin-top:4px;">Bộ bài rút</div>
+          </div>
+
+          <div style="text-align:center;">
+            <span id="discard-color-pill" class="pill pill-amber">Màu: Đỏ</span>
+            <div style="font-size:11px; color:var(--text-dim); margin-top:5px;">Đánh cùng màu<br/>nhận +1 lá thưởng</div>
+          </div>
+
+          <div style="text-align:center;">
+            <div id="discard-pile-slot"></div>
+            <div style="font-size:11px; color:var(--text-sub); margin-top:4px;">Chồng bài bỏ</div>
+          </div>
+        </div>
+      </div>
+    </aside>
+
+    <!-- COLUMN 2 (CENTER): BANNERS + CHESSBOARD + UNO HAND -->
+    <section class="col-center">
       <!-- Online Room Info Bar -->
       <div id="online-room-bar" class="board-bar online-bar hidden">
-        <div style="display:flex; align-items:center; gap:8px;">
-          <span id="online-transport-badge" class="pill pill-cyan">SOCKET.IO</span>
+        <div style="display:flex; align-items:center; gap:8px; flex-wrap:wrap;">
+          <span id="online-transport-badge" class="pill pill-cyan">🌐 SOCKET.IO</span>
           <span id="room-code-display" class="mono" style="font-weight:900; color:#fde047; font-size:14px; letter-spacing:2px;">------</span>
           <button class="btn" style="padding:4px 8px; font-size:11px;" onclick="copyRoomCode()">📋 Sao chép</button>
         </div>
         <div id="online-players-info" style="font-size:12px; color:#e2e8f0;">Đang chờ đối thủ...</div>
+      </div>
+
+      <!-- OPPONENT LEFT / SLOT FREED BANNER -->
+      <div id="opponent-left-banner" class="opp-left-banner hidden">
+        <div id="opponent-left-msg" class="opp-left-banner-msg">
+          ⚠️ Đối thủ đã thoát! Slot phòng đã được giải phóng (1/2) — phòng đang mở đón người chơi mới.
+        </div>
+        <div class="opp-left-actions">
+          <button class="btn btn-emerald" onclick="quickMatchOnline(true)">⚡ Tự động tìm phòng mới</button>
+          <button class="btn btn-amber" onclick="copyRoomCode()">📋 Sao chép mã phòng</button>
+          <button class="btn" onclick="leaveOnlineRoom()">🚪 Rời phòng về sảnh</button>
+        </div>
       </div>
 
       <!-- Turn & Opponent Bar -->
@@ -1034,74 +1340,38 @@
       </div>
     </section>
 
-    <!-- RIGHT: ADVISOR, DECK/CAPTURED, HISTORY -->
-    <aside class="right-col">
-      <!-- 1. AI TACTICAL ADVISOR -->
-      <div class="card-box cyan-border">
-        <div class="panel-title">
-          <span><span id="panel-ai-icon">🧠</span> Cố Vấn Chiến Thuật AI</span>
-          <div id="panel-ai-toggle" class="ai-toggle-pill" style="padding:3px 8px;" onclick="toggleAiSupport()">
-            <span id="panel-ai-label" style="color:var(--cyan);">Bật</span>
-            <div id="panel-ai-track" class="switch-track on"><div class="switch-thumb"></div></div>
-          </div>
+    <!-- COLUMN 3 (RIGHT): MATCH INFO / CAPTURED + HISTORY -->
+    <aside class="col-right">
+      <!-- MATCH OVERVIEW & CAPTURED -->
+      <div class="card-box indigo-border">
+        <div class="panel-title" style="color:#a5b4fc;">
+          <span>📊 Thông Tin Ván Đấu</span>
+          <span id="move-count-badge" class="pill pill-cyan">Nước 0</span>
         </div>
 
-        <div id="advisor-online-locked" class="hidden" style="background:rgba(6,9,17,0.8); border:1px solid rgba(250,204,21,0.4); border-radius:12px; padding:16px; text-align:center;">
-          <div style="font-size:24px; margin-bottom:6px;">🔒</div>
-          <div style="font-size:13px; font-weight:800; color:#fde047; margin-bottom:4px;">Đã tắt &amp; khóa khi đấu Online</div>
-          <div style="font-size:12px; color:var(--text-sub);">Cố vấn AI bị vô hiệu hóa hoàn toàn trong chế độ Online (Socket.IO) và Đấu 2 Tab để đảm bảo chơi công bằng.</div>
+        <div class="stat-row">
+          <span>Chế độ hiện tại</span>
+          <strong id="info-mode-label" style="color:#fff;">🤖 Đấu AI</strong>
+        </div>
+        <div class="stat-row">
+          <span>Quân của bạn</span>
+          <strong id="info-my-side" style="color:#fde047;">♔ Trắng</strong>
+        </div>
+        <div class="stat-row">
+          <span>⚪ Trắng đã ăn</span>
+          <strong id="cap-by-w" style="color:#fff; letter-spacing:1px;">—</strong>
+        </div>
+        <div class="stat-row">
+          <span>⚫ Đen đã ăn</span>
+          <strong id="cap-by-b" style="color:#fff; letter-spacing:1px;">—</strong>
         </div>
 
-        <div id="advisor-offline-off" class="hidden" style="background:rgba(6,9,17,0.7); border:1px solid var(--border); border-radius:12px; padding:14px; text-align:center;">
-          <div style="font-size:13px; font-weight:700; color:#cbd5e1; margin-bottom:6px;">Hỗ trợ AI đang tắt</div>
-          <div style="font-size:12px; color:var(--text-sub); margin-bottom:10px;">Mũi tên gợi ý và huy hiệu đề xuất bài đã được ẩn.</div>
-          <button class="btn btn-primary" onclick="toggleAiSupport()">⚡ Bật lại Hỗ trợ AI</button>
-        </div>
-
-        <div id="advisor-active-content">
-          <button class="btn btn-primary" style="width:100%; justify-content:center; padding:9px;" onclick="runAdvisor(true)">
-            ✨ Phân tích &amp; Đề xuất nước tốt nhất
-          </button>
-          <div id="advisor-main" class="advisor-main">Đang phân tích thế cờ và bài UNO trên tay...</div>
-          <div id="advisor-top3"></div>
+        <div style="margin-top:10px; display:flex; gap:6px; flex-wrap:wrap;">
+          <button class="btn btn-indigo" style="flex:1; font-size:11.5px;" onclick="setGameMode('online')">🌐 Mở Sảnh Online</button>
         </div>
       </div>
 
-      <!-- 2. DISCARD PILE, DRAW DECK & CAPTURED PIECES -->
-      <div class="card-box">
-        <div class="panel-title" style="color:#cbd5e1;">
-          <span>🎴 Chồng Bài Bỏ &amp; Bộ Bài Rút</span>
-          <span style="font-size:11px; color:#fde047; text-transform:none;">Cùng màu = +1 lá!</span>
-        </div>
-        <div class="deck-row">
-          <div style="text-align:center;">
-            <div class="uno-mini uno-deck-back" onclick="manualDrawCard()" title="Bấm để rút 1 lá bài">
-              <div style="width:36px; height:36px; border-radius:50%; background:linear-gradient(135deg,#ef4444,#facc15,#22d3ee); display:flex; align-items:center; justify-content:center; font-weight:900; font-size:11px; color:#06101f;">UNO</div>
-              <span style="font-size:10px; font-weight:800; color:var(--cyan); margin-top:4px;">+ Rút</span>
-            </div>
-            <div style="font-size:11px; color:var(--text-sub); margin-top:4px;">Bộ bài rút</div>
-          </div>
-
-          <div style="text-align:center;">
-            <span id="discard-color-pill" class="pill pill-amber">Màu: Đỏ</span>
-            <div style="font-size:11px; color:var(--text-dim); margin-top:5px;">Đánh cùng màu<br/>nhận +1 lá thưởng</div>
-          </div>
-
-          <div style="text-align:center;">
-            <div id="discard-pile-slot"></div>
-            <div style="font-size:11px; color:var(--text-sub); margin-top:4px;">Chồng bài bỏ</div>
-          </div>
-        </div>
-
-        <div class="captured-strip">
-          <div style="width:100%; display:flex; justify-content:space-between; gap:8px;">
-            <span>⚪ Trắng đã ăn: <strong id="cap-by-w" style="color:#fff;">—</strong></span>
-            <span>⚫ Đen đã ăn: <strong id="cap-by-b" style="color:#fff;">—</strong></span>
-          </div>
-        </div>
-      </div>
-
-      <!-- 3. MOVE & CARD HISTORY -->
+      <!-- MOVE & CARD HISTORY -->
       <div class="card-box">
         <div class="panel-title" style="color:#cbd5e1;"><span>📜 Nhật Ký Trận Đấu</span></div>
         <div id="history-log" class="history-list"></div>
@@ -1125,8 +1395,9 @@
       <h2 id="gameover-title" style="font-size:22px; font-weight:900; color:#fff;">Chiến Thắng!</h2>
       <p id="gameover-desc" style="font-size:13px; color:var(--text-sub); margin:8px 0 6px;">Trận đấu đã kết thúc.</p>
       <p id="rematch-note" class="hidden" style="font-size:12px; color:#fde047; font-weight:700; margin-bottom:12px;"></p>
-      <div style="display:flex; justify-content:center; gap:8px; margin-top:14px;">
+      <div style="display:flex; justify-content:center; flex-wrap:wrap; gap:8px; margin-top:14px;">
         <button id="btn-modal-primary" class="btn btn-primary" style="padding:10px 18px;" onclick="handleGameOverPrimary()">Chơi ván mới</button>
+        <button id="btn-modal-quickmatch" class="btn btn-emerald hidden" style="padding:10px 16px;" onclick="closeGameOverModal(); quickMatchOnline(true)">⚡ Tìm phòng mới</button>
         <button class="btn" style="padding:10px 16px;" onclick="closeGameOverModal()">Xem bàn cờ</button>
       </div>
     </div>
@@ -1140,7 +1411,7 @@
         <button class="btn" onclick="closeRulesModal()">✕</button>
       </div>
       <div style="font-size:13px; color:#cbd5e1; display:flex; flex-direction:column; gap:10px;">
-        <p><strong style="color:#fff;">1. Luật Cờ Vua Chuẩn:</strong> Đầy đủ Nhập thành, Bắt tốt qua đường, Phong cấp Tốt (Hậu/Xe/Tượng/Mã), Chiếu, Chiếu hết, Hòa Pat và Hòa thiếu quân.</p>
+        <p><strong style="color:#fff;">1. Luật Cờ Vua Chuẩn:</strong> Đầy đủ Nhập thành, Bắt tốt qua đường, Phong cấp Tốt (Hậu/Xe/Tượng/Mã) đồng bộ Online, Chiếu, Chiếu hết, Hòa Pat và Hòa thiếu quân.</p>
         <p><strong style="color:#fff;">2. Luật Bài UNO:</strong> Bắt đầu với 5 lá, đầu mỗi lượt rút thêm 1 lá (tối đa 7 lá). Mỗi lượt đánh tối đa 1 lá bài UNO. Đánh cùng màu chồng bài bỏ kích hoạt <strong style="color:#fde047;">UNO MATCH (+1 lá)</strong>.</p>
         <div class="grid-2">
           <div class="sub-card" style="padding:9px;"><strong style="color:#fde047;">+2 (Cộng 2):</strong> Cộng thêm 2 nước đi liên tiếp trong lượt.</div>
@@ -1150,7 +1421,7 @@
           <div class="sub-card" style="padding:9px;"><strong style="color:#facc15;">✦ (Khiên):</strong> Bọc khiên bất tử 1 quân mình đến đầu lượt sau + rút 1 lá.</div>
           <div class="sub-card" style="padding:9px;"><strong style="color:#6ee7b7;">Số 1–9 (Xung Kích):</strong> Tặng 1 nước đi thưởng cho Tốt hoặc Mã.</div>
         </div>
-        <p><strong style="color:#fff;">3. Chế độ Online &amp; Công bằng:</strong> Kết nối thời gian thực qua máy chủ Node.js (Socket.IO) hoặc thử nghiệm ngay bằng chế độ <strong>Đấu 2 Tab</strong>. Khi đấu Online/2 Tab, Hỗ trợ AI luôn <strong>tự động tắt &amp; khóa 🔒</strong>.</p>
+        <p><strong style="color:#fff;">3. Online Thực Tế &amp; Công Bằng:</strong> Hỗ trợ Sảnh phòng thời gian thực (xem cả phòng 1/2 lẫn 2/2), Ghép nhanh tự động và Giải phóng Slot ngay khi đối thủ thoát. Khi đấu Online/2 Tab, Cố vấn AI luôn <strong>tự động tắt &amp; khóa cứng 🔒</strong>.</p>
       </div>
     </div>
   </div>
@@ -1244,6 +1515,7 @@
     let aiSupportEnabled = true;
     let board = [];
     let turn = 'w';
+    let moveCount = 0;
     let movesRemaining = 1;
     let bonusPawnKnightMoves = 0;
     let cardPlayedThisTurn = false;
@@ -1265,6 +1537,11 @@
     let historyStack = [];
     let moveLog = [];
     let currentAdvice = null;
+
+    // Live Room Browser State
+    let cachedRooms = [];
+    let cachedOnlineUsers = 0;
+    let roomFilter = 'all'; // 'all' | 'waiting' | 'playing'
 
     function isRemoteMode() { return gameMode === 'online' || gameMode === 'localtab'; }
     function isAiAdvisorActive() { return !isRemoteMode() && aiSupportEnabled; }
@@ -1328,6 +1605,7 @@
       return {
         boardJson: JSON.stringify(createInitialBoard()),
         turn: 'w',
+        moveCount: 0,
         movesRemaining: 1,
         bonusPawnKnightMoves: 0,
         cardPlayedThisTurn: false,
@@ -1356,17 +1634,19 @@
         captured: { w: [], b: [] },
         discardTop: createRandomCard('number', 'red'),
         moveLog: ['🏁 Trận đấu mới bắt đầu! Trắng đi trước.'],
+        fxEvent: null,
         lastCardEvent: null
       };
     }
 
     function applyStateObject(st, isRemote = false) {
       board = typeof st.boardJson === 'string' ? JSON.parse(st.boardJson) : st.board;
-      turn = st.turn;
-      movesRemaining = st.movesRemaining;
-      bonusPawnKnightMoves = st.bonusPawnKnightMoves;
-      cardPlayedThisTurn = st.cardPlayedThisTurn;
-      manualDrewThisTurn = st.manualDrewThisTurn;
+      turn = st.turn || 'w';
+      moveCount = typeof st.moveCount === 'number' ? st.moveCount : 0;
+      movesRemaining = typeof st.movesRemaining === 'number' ? st.movesRemaining : 1;
+      bonusPawnKnightMoves = typeof st.bonusPawnKnightMoves === 'number' ? st.bonusPawnKnightMoves : 0;
+      cardPlayedThisTurn = !!st.cardPlayedThisTurn;
+      manualDrewThisTurn = !!st.manualDrewThisTurn;
       enPassantTarget = st.enPassantTarget || null;
       lastMove = st.lastMove || null;
       hands = st.hands || { w: [], b: [] };
@@ -1380,9 +1660,10 @@
       if (st.blackName) onlineBlackName = st.blackName;
       if (st.status) onlineStatus = st.status;
 
-      if (isRemote && st.lastCardEvent && st.lastCardEvent.eventId !== lastProcessedEventId) {
-        lastProcessedEventId = st.lastCardEvent.eventId;
-        triggerCardFX(st.lastCardEvent);
+      const fxEv = st.fxEvent || st.lastCardEvent;
+      if (isRemote && fxEv && fxEv.eventId && fxEv.eventId !== lastProcessedEventId) {
+        lastProcessedEventId = fxEv.eventId;
+        triggerCardFX(fxEv);
       }
 
       updateBoardGlow();
@@ -1390,6 +1671,7 @@
       legalMovesForSelected = [];
       activeCardTargeting = null;
       updateTargetingBar();
+      updateModeUI();
       renderAll();
 
       if (gameOver && !wasOver) {
@@ -1403,6 +1685,7 @@
       return {
         boardJson: JSON.stringify(board),
         turn,
+        moveCount,
         movesRemaining,
         bonusPawnKnightMoves,
         cardPlayedThisTurn,
@@ -1428,13 +1711,14 @@
       aiThinking = false;
       currentAdvice = null;
       pendingPromotionMove = null;
+      hideOpponentLeftBanner();
       applyStateObject(st, false);
       updateAiSupportUI();
       if (isAiAdvisorActive()) setTimeout(() => runAdvisor(false), 160);
     }
 
     /* =========================================================================
-       5. MODE & AI SUPPORT UI
+       5. MODE, CONNECTION INDICATOR & AI SUPPORT UI
     ========================================================================= */
     function toggleAiSupport() {
       if (isRemoteMode()) {
@@ -1484,11 +1768,17 @@
         document.getElementById(`btn-mode-${m}`).classList.toggle('active', gameMode === m);
       });
       const inRemoteMatch = isRemoteMode() && !!onlineRoomCode;
+      const showQuickTop = gameMode === 'online' && !!onlineRoomCode && (onlineStatus === 'waiting' || onlineStatus === 'finished');
+
       document.getElementById('btn-undo').classList.toggle('hidden', isRemoteMode());
       document.getElementById('btn-new-game').classList.toggle('hidden', isRemoteMode());
-      document.getElementById('btn-surrender').classList.toggle('hidden', !inRemoteMatch);
+      document.getElementById('btn-quick-rematch-top').classList.toggle('hidden', !showQuickTop);
+      document.getElementById('btn-surrender').classList.toggle('hidden', !inRemoteMatch || onlineStatus !== 'playing');
       document.getElementById('btn-leave-room').classList.toggle('hidden', !inRemoteMatch);
       document.getElementById('online-room-bar').classList.toggle('hidden', !inRemoteMatch);
+
+      const modeLabels = { ai: '🤖 Đấu AI', pvp: '👥 2 Người', online: '🌐 Online (Socket.IO)', localtab: '🪟 Đấu 2 Tab' };
+      document.getElementById('info-mode-label').textContent = modeLabels[gameMode] || gameMode;
     }
 
     function setGameMode(mode) {
@@ -1496,6 +1786,7 @@
         leaveOnlineRoom(true);
       }
       gameMode = mode;
+      hideOpponentLeftBanner();
       updateModeUI();
       updateAiSupportUI();
 
@@ -1505,10 +1796,46 @@
 
       if (mode === 'online') {
         initSocketIO(false);
-        if (sioConnected) refreshSocketRooms();
+        if (sioConnected) refreshSocketRooms(false);
       } else if (mode === 'ai' || mode === 'pvp') {
         newGame();
       }
+    }
+
+    function handleConnPillClick() {
+      if (sioConnected) {
+        if (gameMode !== 'online' || !onlineRoomCode) setGameMode('online');
+        else showToast('🟢 Đang kết nối ổn định với máy chủ Socket.IO!');
+      } else {
+        setGameMode('online');
+        initSocketIO(true);
+      }
+    }
+
+    function updateConnIndicator(state) {
+      const pill = document.getElementById('topbar-conn-pill');
+      pill.classList.remove('connected', 'disconnected', 'connecting');
+      if (state === 'connected') {
+        pill.classList.add('connected');
+        pill.textContent = '🟢 Đã kết nối máy chủ';
+      } else if (state === 'connecting') {
+        pill.classList.add('connecting');
+        pill.textContent = '🟡 Đang kết nối máy chủ...';
+      } else {
+        pill.classList.add('disconnected');
+        pill.textContent = '🔴 Mất kết nối';
+      }
+    }
+
+    function showOpponentLeftBanner(leftName, code) {
+      const banner = document.getElementById('opponent-left-banner');
+      const msg = document.getElementById('opponent-left-msg');
+      msg.innerHTML = `⚠️ Đối thủ <strong>${escapeHtml(leftName || 'Đối thủ')}</strong> đã thoát! Slot phòng <span class="mono" style="color:#fde047;">${escapeHtml(code || onlineRoomCode || '')}</span> đã được giải phóng (<strong>1/2</strong>) — phòng đang mở đón người chơi mới.`;
+      banner.classList.remove('hidden');
+    }
+
+    function hideOpponentLeftBanner() {
+      document.getElementById('opponent-left-banner').classList.add('hidden');
     }
 
     /* =========================================================================
@@ -1718,6 +2045,11 @@
       document.getElementById('promo-modal').classList.remove('hidden');
     }
 
+    function closePromotionModal() {
+      pendingPromotionMove = null;
+      document.getElementById('promo-modal').classList.add('hidden');
+    }
+
     function confirmPromotion(pieceType) {
       if (!pendingPromotionMove) return;
       const move = { ...pendingPromotionMove, promoteTo: pieceType };
@@ -1738,6 +2070,7 @@
       if (capPiece) captured[turn].push(capPiece.type);
 
       board = applyMoveToBoard(board, move);
+      moveCount += 1;
       enPassantTarget = move.isDoublePawn ? { r: (move.fromR + move.toR) / 2, c: move.fromC } : null;
       lastMove = { fromR: move.fromR, fromC: move.fromC, toR: move.toR, toC: move.toC };
 
@@ -1750,7 +2083,7 @@
       const sideName = turn === 'w' ? 'Trắng' : 'Đen';
       const promoStr = move.promoteTo ? `=${PIECE_VI[move.promoteTo]}` : '';
       const capStr = capPiece ? ` ăn ${PIECE_VI[capPiece.type]}` : '';
-      addLog(`♟️ ${sideName}: ${PIECE_VI[movingPiece.type]} ${sqName(move.fromR, move.fromC)}→${sqName(move.toR, move.toC)}${promoStr}${capStr}${inChk ? ' (CHIẾU!)' : ''}`);
+      addLog(`♟️ #${moveCount} ${sideName}: ${PIECE_VI[movingPiece.type]} ${sqName(move.fromR, move.fromC)}→${sqName(move.toR, move.toC)}${promoStr}${capStr}${inChk ? ' (CHIẾU!)' : ''}`);
 
       if (bonusPawnKnightMoves > 0 && (movingPiece.type === 'p' || movingPiece.type === 'n')) bonusPawnKnightMoves--;
       else movesRemaining--;
@@ -1840,6 +2173,7 @@
       onlineStatus = 'finished';
       rematchPending = false;
       addLog(`🏆 ${desc}`);
+      updateModeUI();
       renderAll();
       if (isRemoteMode() && broadcast) pushOnlineState({ winner, winReason: desc, status: 'finished' });
       showGameOverModal(winner, desc);
@@ -1857,6 +2191,7 @@
       const btn = document.getElementById('btn-modal-primary');
       btn.disabled = false;
       btn.textContent = isRemoteMode() ? '🔄 Tái đấu (Rematch)' : 'Chơi ván mới';
+      document.getElementById('btn-modal-quickmatch').classList.toggle('hidden', gameMode !== 'online');
       document.getElementById('gameover-modal').classList.remove('hidden');
     }
 
@@ -1977,17 +2312,17 @@
       }
 
       updateBoardGlow();
-      const cardEvent = {
+      const fxEvent = {
         eventId: `${Date.now()}_${Math.random().toString(36).slice(2, 6)}`,
         type: card.type, color: card.color, side: turn, targets: targets || null
       };
-      lastProcessedEventId = cardEvent.eventId;
-      triggerCardFX(cardEvent);
+      lastProcessedEventId = fxEvent.eventId;
+      triggerCardFX(fxEvent);
 
       currentAdvice = null;
       renderAll();
 
-      if (isRemoteMode()) pushOnlineState({ lastCardEvent: cardEvent });
+      if (isRemoteMode()) pushOnlineState({ fxEvent, lastCardEvent: fxEvent });
       else if (!isAI && isAiAdvisorActive() && !gameOver) setTimeout(() => runAdvisor(false), 220);
     }
 
@@ -2517,7 +2852,7 @@
     function sleep(ms) { return new Promise(r => setTimeout(r, ms)); }
 
     /* =========================================================================
-       11. SOCKET.IO CLIENT (NODE.JS SERVER) & 2-TAB BROADCASTCHANNEL
+       11. SOCKET.IO CLIENT (SLOT RELEASE, QUICK-MATCH, LIVE ROOM BROWSER)
     ========================================================================= */
     let socket = null;
     let sioConnected = false;
@@ -2527,11 +2862,120 @@
       document.getElementById('socket-fallback-actions').classList.toggle('hidden', !showFallback);
     }
 
+    function updateRoomsCache(data) {
+      if (!data) return;
+      if (Array.isArray(data)) {
+        cachedRooms = data;
+      } else {
+        if (Array.isArray(data.rooms)) cachedRooms = data.rooms;
+        if (typeof data.onlineUsers === 'number') cachedOnlineUsers = data.onlineUsers;
+      }
+      renderRoomsBrowser();
+    }
+
+    function setRoomFilter(f) {
+      roomFilter = f;
+      ['all', 'waiting', 'playing'].forEach(k => {
+        document.getElementById(`filter-${k}`).classList.toggle('active', f === k);
+      });
+      renderRoomsBrowser();
+    }
+
+    function formatRelativeTime(ts) {
+      if (!ts) return 'Vừa tạo';
+      const diffSec = Math.max(0, Math.floor((Date.now() - ts) / 1000));
+      if (diffSec < 60) return 'Vừa tạo';
+      const mins = Math.floor(diffSec / 60);
+      if (mins < 60) return `${mins} phút trước`;
+      const hrs = Math.floor(mins / 60);
+      return `${hrs} giờ trước`;
+    }
+
+    function renderRoomsBrowser() {
+      const total = cachedRooms.length;
+      const waitingCnt = cachedRooms.filter(r => r.status === 'waiting' || (r.playerCount || 1) < 2).length;
+      const playingCnt = total - waitingCnt;
+
+      document.getElementById('stat-online-users').textContent = String(cachedOnlineUsers);
+      document.getElementById('stat-total-rooms').textContent = String(total);
+      document.getElementById('stat-waiting-rooms').textContent = String(waitingCnt);
+      document.getElementById('stat-playing-rooms').textContent = String(playingCnt);
+
+      const q = (document.getElementById('room-search-input')?.value || '').trim().toLowerCase();
+      const filtered = cachedRooms.filter(r => {
+        const isWaiting = r.status === 'waiting' || (r.playerCount || 1) < (r.maxPlayers || 2);
+        if (roomFilter === 'waiting' && !isWaiting) return false;
+        if (roomFilter === 'playing' && isWaiting) return false;
+        if (q) {
+          const hay = `${r.code || ''} ${r.whiteName || r.hostName || ''} ${r.blackName || ''}`.toLowerCase();
+          if (!hay.includes(q)) return false;
+        }
+        return true;
+      });
+
+      filtered.sort((a, b) => {
+        const aw = (a.status === 'waiting' || (a.playerCount || 1) < 2) ? 0 : 1;
+        const bw = (b.status === 'waiting' || (b.playerCount || 1) < 2) ? 0 : 1;
+        if (aw !== bw) return aw - bw;
+        return (b.createdAt || 0) - (a.createdAt || 0);
+      });
+
+      const listEl = document.getElementById('sio-rooms-list');
+      if (!filtered.length) {
+        listEl.innerHTML = `
+          <div style="grid-column:1/-1; text-align:center; font-size:12.5px; color:var(--text-dim); padding:22px;">
+            ${total === 0 ? 'Chưa có phòng nào đang chạy. Hãy bấm <strong>⚡ Ghép nhanh</strong> hoặc <strong>➕ Tạo phòng mới</strong>!' : 'Không có phòng nào khớp bộ lọc / từ khóa tìm kiếm.'}
+          </div>`;
+        return;
+      }
+
+      listEl.innerHTML = filtered.map(r => {
+        const maxP = r.maxPlayers || 2;
+        const pCnt = typeof r.playerCount === 'number' ? r.playerCount : (r.status === 'playing' ? 2 : 1);
+        const isWaiting = r.status === 'waiting' || pCnt < maxP;
+        const isMyRoom = onlineRoomCode && onlineRoomCode === r.code;
+        const wName = escapeHtml(r.whiteName || r.hostName || 'Chủ phòng');
+        const bName = r.blackName ? escapeHtml(r.blackName) : '<span style="color:#64748b; font-style:italic;">Đang chờ đối thủ...</span>';
+        const timeStr = formatRelativeTime(r.createdAt);
+        const movesStr = !isWaiting ? `<span>♟️ Nước thứ <strong>${r.moveCount || 0}</strong></span>` : '';
+
+        return `
+          <div class="room-card ${isWaiting ? 'waiting' : 'playing'}">
+            <div class="room-card-top">
+              <span class="room-code-tag">${escapeHtml(r.code)}</span>
+              <span class="pill ${isWaiting ? 'pill-emerald' : 'pill-rose'}">
+                ${isWaiting ? `🟢 Đang chờ ${pCnt}/${maxP}` : `🔴 Đang đấu ${pCnt}/${maxP}`}
+              </span>
+            </div>
+
+            <div class="room-matchup">
+              <span>♔ <strong>${wName}</strong></span>
+              <span style="color:var(--text-dim); font-weight:800;">vs</span>
+              <span>♚ ${bName}</span>
+            </div>
+
+            <div class="room-card-bottom">
+              <div class="room-meta">
+                ${movesStr}
+                <span>🕒 ${timeStr}</span>
+              </div>
+              ${isWaiting && !isMyRoom
+                ? `<button class="btn btn-emerald" style="padding:6px 12px;" onclick="joinSocketRoom('${escapeHtml(r.code)}')">Vào ngay</button>`
+                : (isMyRoom
+                    ? `<button class="btn" style="padding:6px 11px;" disabled>Phòng của bạn</button>`
+                    : `<button class="btn" style="padding:6px 11px;" disabled>🔒 Đang đấu (2/2)</button>`)}
+            </div>
+          </div>
+        `;
+      }).join('');
+    }
+
     function initSocketIO(forceReconnect = false) {
       if (typeof io === 'undefined') {
         sioConnected = false;
+        updateConnIndicator('disconnected');
         setSocketStatus(
-          '<span style="color:#fde047; font-weight:800;">⚠️ Chưa kết nối được máy chủ Socket.IO — Hãy chạy qua <code class="mono" style="background:#1e293b; padding:2px 6px; border-radius:5px; color:#22d3ee;">node server.js</code></span>',
+          '<span style="color:#fde047; font-weight:800;">⚠️ Chưa tìm thấy thư viện Socket.IO — Hãy chạy trang web qua <code class="mono" style="background:#1e293b; padding:2px 6px; border-radius:5px; color:#22d3ee;">node server.js</code></span>',
           true
         );
         return;
@@ -2540,8 +2984,9 @@
       if (socket && !forceReconnect) {
         if (socket.connected) {
           sioConnected = true;
-          setSocketStatus('<span style="color:#34d399; font-weight:800;">● Đã kết nối máy chủ Socket.IO sẵn sàng!</span>', false);
-          refreshSocketRooms();
+          updateConnIndicator('connected');
+          setSocketStatus('<span style="color:#34d399; font-weight:800;">🟢 Đã kết nối máy chủ Socket.IO sẵn sàng!</span>', false);
+          refreshSocketRooms(false);
         }
         return;
       }
@@ -2550,38 +2995,56 @@
         try { socket.disconnect(); } catch (e) {}
       }
 
+      updateConnIndicator('connecting');
       setSocketStatus('⏳ Đang kết nối máy chủ Socket.IO...', false);
-      socket = io({ reconnectionAttempts: 3, timeout: 5000 });
+      socket = io({ reconnectionAttempts: 5, timeout: 6000 });
 
       socket.on('connect', () => {
         sioConnected = true;
-        setSocketStatus('<span style="color:#34d399; font-weight:800;">● Đã kết nối máy chủ Socket.IO sẵn sàng!</span>', false);
-        refreshSocketRooms();
+        updateConnIndicator('connected');
+        setSocketStatus('<span style="color:#34d399; font-weight:800;">🟢 Đã kết nối máy chủ Socket.IO sẵn sàng!</span>', false);
+        refreshSocketRooms(false);
       });
 
       socket.on('connect_error', () => {
         sioConnected = false;
+        updateConnIndicator('disconnected');
         setSocketStatus(
-          '<span style="color:#fb7185; font-weight:800;">⚠️ Chưa kết nối được máy chủ Socket.IO — Hãy chạy qua <code class="mono" style="background:#1e293b; padding:2px 6px; border-radius:5px; color:#22d3ee;">node server.js</code></span>',
+          '<span style="color:#fb7185; font-weight:800;">🔴 Không thể kết nối máy chủ Socket.IO — Hãy kiểm tra <code class="mono" style="background:#1e293b; padding:2px 6px; border-radius:5px; color:#22d3ee;">node server.js</code></span>',
           true
         );
       });
 
       socket.on('disconnect', () => {
         sioConnected = false;
+        updateConnIndicator('disconnected');
         if (gameMode === 'online' && onlineRoomCode) {
-          showToast('⚠️ Mất kết nối với máy chủ Socket.IO!');
+          showToast('🔴 Mất kết nối với máy chủ Socket.IO!');
         }
       });
 
-      // Khi đủ 2 người trong phòng
-      socket.on('room-ready', ({ code, players }) => {
+      // Live Room Browser push updates
+      socket.on('rooms-list', (data) => {
+        updateRoomsCache(data);
+      });
+
+      // Match ready (initial join OR new player entering freed slot)
+      socket.on('room-ready', (data) => {
+        if (!data) return;
+        const code = data.code || data.roomCode;
         if (!onlineRoomCode || onlineRoomCode !== code) return;
-        const wP = (players || []).find(p => p.color === 'w');
-        const bP = (players || []).find(p => p.color === 'b');
-        if (wP) onlineWhiteName = wP.name;
-        if (bP) onlineBlackName = bP.name;
+
+        hideOpponentLeftBanner();
+        closeGameOverModal();
+        closePromotionModal();
+
+        const players = data.players || [];
+        const wP = data.white || players.find(p => p.color === 'w');
+        const bP = data.black || players.find(p => p.color === 'b');
+        onlineWhiteName = wP?.name || data.hostName || onlineWhiteName || 'Trắng';
+        onlineBlackName = bP?.name || data.guestName || onlineBlackName || 'Đen';
         onlineStatus = 'playing';
+        rematchPending = false;
 
         if (myOnlineColor === 'w') {
           const fresh = buildFreshState();
@@ -2590,30 +3053,77 @@
             status: 'playing',
             whiteName: onlineWhiteName,
             blackName: onlineBlackName,
-            moveLog: [`⚔️ ${onlineBlackName} đã vào phòng! Trận đấu bắt đầu!`]
+            moveLog: [`⚔️ ${onlineBlackName} đã vào phòng! Trận đấu mới bắt đầu!`]
           }, false);
-          pushOnlineState();
+          pushOnlineState({ status: 'playing', winner: null, winReason: null });
         } else {
-          renderAll();
+          if (data.state && (data.state.boardJson || data.state.board)) {
+            applyStateObject({ ...data.state, status: 'playing', whiteName: onlineWhiteName, blackName: onlineBlackName }, true);
+          } else {
+            const fresh = buildFreshState();
+            applyStateObject({
+              ...fresh,
+              status: 'playing',
+              whiteName: onlineWhiteName,
+              blackName: onlineBlackName,
+              moveLog: [`⚔️ Đã vào phòng ${code}! Trận đấu mới bắt đầu!`]
+            }, false);
+          }
         }
-        showToast('⚔️ Trận đấu bắt đầu!');
+        updateModeUI();
+        showToast('⚔️ Đối thủ đã vào phòng! Trận đấu mới bắt đầu!');
       });
 
-      // Đồng bộ trạng thái bàn cờ & bài UNO
+      // Opponent left -> Slot Released (1/2)
+      socket.on('opponent-left', (data) => {
+        if (gameMode !== 'online' || !onlineRoomCode) return;
+        const code = data?.code || onlineRoomCode;
+        const leftName = data?.leftName || data?.name || 'Đối thủ';
+        const newColor = data?.newColor || 'w';
+        const remainingPlayer = (data?.players || []).find(p => p.color === newColor);
+        const myName = remainingPlayer?.name || getPlayerName(false);
+
+        closeGameOverModal();
+        closePromotionModal();
+        myOnlineColor = newColor;
+        onlineWhiteName = myName;
+        onlineBlackName = 'Đang chờ đối thủ...';
+        onlineStatus = 'waiting';
+        rematchPending = false;
+
+        // Reset unfinished board cleanly so ready for next player immediately
+        const fresh = buildFreshState();
+        applyStateObject({
+          ...fresh,
+          status: 'waiting',
+          whiteName: onlineWhiteName,
+          blackName: onlineBlackName,
+          moveLog: [
+            `🔓 Slot phòng ${code} đã giải phóng (1/2) — Đang chờ đối thủ mới.`,
+            `🚪 ${leftName} đã rời phòng.`
+          ]
+        }, false);
+
+        showOpponentLeftBanner(leftName, code);
+        updateModeUI();
+        showToast(`🔓 ${leftName} đã thoát! Slot phòng ${code} đã được giải phóng (1/2).`);
+      });
+
+      // Synced board/card state from opponent
       socket.on('state-updated', (payload) => {
         if (gameMode !== 'online' || !payload) return;
         applyStateObject(payload, true);
       });
 
-      // Đối thủ đầu hàng
-      socket.on('player-surrendered', ({ color }) => {
+      // Opponent surrendered
+      socket.on('player-surrendered', ({ color, name }) => {
         if (gameMode !== 'online' || gameOver) return;
         const winner = color === 'w' ? 'b' : 'w';
-        const loserName = color === 'w' ? onlineWhiteName : onlineBlackName;
+        const loserName = name || (color === 'w' ? onlineWhiteName : onlineBlackName);
         endGame(winner, `🏳️ ${loserName} đã đầu hàng! ${winner === 'w' ? 'Trắng' : 'Đen'} chiến thắng.`, false);
       });
 
-      // Yêu cầu tái đấu
+      // Rematch request received
       socket.on('rematch-requested', () => {
         if (gameMode !== 'online') return;
         showToast('🔄 Đối thủ muốn tái đấu! Bấm "Tái đấu" để bắt đầu ván mới.');
@@ -2622,11 +3132,12 @@
         note.classList.remove('hidden');
       });
 
-      // Bắt đầu tái đấu
+      // Both agreed to rematch
       socket.on('rematch-start', () => {
         if (gameMode !== 'online') return;
         rematchPending = false;
         closeGameOverModal();
+        hideOpponentLeftBanner();
         onlineStatus = 'playing';
         if (myOnlineColor === 'w') {
           const fresh = buildFreshState();
@@ -2642,42 +3153,22 @@
           showToast('🔄 Bắt đầu ván tái đấu!');
         }
       });
-
-      // Đối thủ rời phòng
-      socket.on('opponent-left', () => {
-        if (gameMode !== 'online' || !onlineRoomCode) return;
-        showToast('🚪 Đối thủ đã rời phòng!');
-        if (!gameOver && onlineStatus === 'playing') {
-          endGame(myOnlineColor, '🚪 Đối thủ đã rời phòng — Bạn giành chiến thắng!', false);
-        }
-      });
     }
 
-    function refreshSocketRooms() {
-      if (!socket || !sioConnected) return;
-      socket.emit('list-rooms', (roomsList) => {
-        const rooms = Array.isArray(roomsList) ? roomsList : [];
-        document.getElementById('sio-rooms-count').textContent = `${rooms.length} phòng`;
-        const el = document.getElementById('sio-rooms-list');
-        if (!rooms.length) {
-          el.innerHTML = `<div style="grid-column:1/-1; text-align:center; font-size:12px; color:var(--text-dim); padding:14px;">Chưa có phòng nào đang chờ.</div>`;
-          return;
-        }
-        el.innerHTML = rooms.map(r => `
-          <div class="room-item">
-            <div>
-              <div class="mono" style="font-weight:900; color:#fde047; letter-spacing:1.5px;">${escapeHtml(r.code)}</div>
-              <div style="font-size:11.5px; color:var(--text-sub);">Chủ phòng: <strong style="color:#fff;">${escapeHtml(r.hostName || 'Kỳ thủ')}</strong></div>
-            </div>
-            <button class="btn btn-primary" onclick="joinSocketRoom('${escapeHtml(r.code)}')">Vào</button>
-          </div>
-        `).join('');
+    function refreshSocketRooms(showFeedback = false) {
+      if (!socket || !sioConnected) {
+        if (showFeedback) showToast('🔴 Chưa kết nối máy chủ Socket.IO!');
+        return;
+      }
+      socket.emit('list-rooms', (res) => {
+        updateRoomsCache(res);
+        if (showFeedback) showToast('🔄 Đã cập nhật danh sách phòng!');
       });
     }
 
     function createSocketRoom() {
       if (!socket || !sioConnected) {
-        showToast('Chưa kết nối được máy chủ Socket.IO — Hãy chạy qua node server.js');
+        showToast('🔴 Chưa kết nối được máy chủ Socket.IO — Hãy chạy qua node server.js');
         return;
       }
       const playerName = getPlayerName(false);
@@ -2686,16 +3177,18 @@
           showToast(res?.error || 'Không thể tạo phòng.');
           return;
         }
+        const code = res.code || res.roomCode;
         const fresh = buildFreshState();
-        enterRemoteMatch('online', res.code, res.color || 'w', playerName, 'Đang chờ đối thủ...');
+        hideOpponentLeftBanner();
+        enterRemoteMatch('online', code, res.color || 'w', playerName, 'Đang chờ đối thủ...');
         applyStateObject({ ...fresh, status: 'waiting', whiteName: playerName, blackName: 'Đang chờ đối thủ...' }, false);
-        showToast(`✅ Đã tạo phòng ${res.code}! Gửi mã cho đối thủ.`);
+        showToast(`✅ Đã tạo phòng ${code}! Đang chờ đối thủ vào...`);
       });
     }
 
     function joinSocketRoom(codeArg) {
       if (!socket || !sioConnected) {
-        showToast('Chưa kết nối được máy chủ Socket.IO — Hãy chạy qua node server.js');
+        showToast('🔴 Chưa kết nối được máy chủ Socket.IO — Hãy chạy qua node server.js');
         return;
       }
       const code = (codeArg || document.getElementById('sio-join-code').value || '').trim().toUpperCase();
@@ -2705,12 +3198,58 @@
       socket.emit('join-room', { code, playerName }, (res) => {
         if (!res || !res.ok) {
           showToast(res?.error || 'Không thể vào phòng.');
+          refreshSocketRooms(false);
           return;
         }
-        const wP = (res.players || []).find(p => p.color === 'w');
+        const roomCode = res.code || res.roomCode || code;
+        const wP = res.white || (res.players || []).find(p => p.color === 'w');
         const fresh = buildFreshState();
-        enterRemoteMatch('online', res.code, res.color || 'b', wP?.name || 'Trắng', playerName);
-        applyStateObject({ ...fresh, status: 'playing', whiteName: wP?.name || 'Trắng', blackName: playerName }, false);
+        hideOpponentLeftBanner();
+        enterRemoteMatch('online', roomCode, res.color || 'b', wP?.name || res.hostName || 'Trắng', playerName);
+        applyStateObject({ ...fresh, status: 'playing', whiteName: wP?.name || res.hostName || 'Trắng', blackName: playerName }, false);
+      });
+    }
+
+    function quickMatchOnline(fromInsideRoom = false) {
+      if (!socket || !sioConnected) {
+        showToast('🔴 Chưa kết nối máy chủ Socket.IO!');
+        return;
+      }
+      const playerName = getPlayerName(false);
+      const excludeCode = fromInsideRoom ? onlineRoomCode : null;
+
+      socket.emit('quick-match', { playerName, excludeCode }, (res) => {
+        if (!res || !res.ok) {
+          showToast(res?.error || 'Không thể ghép nhanh lúc này.');
+          return;
+        }
+        if (res.action === 'stay-waiting') {
+          showToast('⏳ Chưa có phòng chờ nào khác — Bạn vẫn đang giữ phòng hiện tại!');
+          return;
+        }
+        if (res.action === 'joined') {
+          const code = res.code || res.roomCode;
+          const wP = res.white || (res.players || []).find(p => p.color === 'w');
+          const fresh = buildFreshState();
+          hideOpponentLeftBanner();
+          closeGameOverModal();
+          enterRemoteMatch('online', code, res.color || 'b', wP?.name || res.hostName || 'Trắng', playerName);
+          applyStateObject({
+            ...fresh,
+            status: 'playing',
+            whiteName: wP?.name || res.hostName || 'Trắng',
+            blackName: playerName
+          }, false);
+          showToast(`⚡ Đã ghép nhanh vào phòng ${code}!`);
+        } else if (res.action === 'created') {
+          const code = res.code || res.roomCode;
+          const fresh = buildFreshState();
+          hideOpponentLeftBanner();
+          closeGameOverModal();
+          enterRemoteMatch('online', code, res.color || 'w', playerName, 'Đang chờ đối thủ...');
+          applyStateObject({ ...fresh, status: 'waiting', whiteName: playerName, blackName: 'Đang chờ đối thủ...' }, false);
+          showToast(`✨ Chưa có phòng trống — Đã tự tạo phòng ${code} và đang chờ đối thủ!`);
+        }
       });
     }
 
@@ -2726,8 +3265,10 @@
         if (msg.kind === 'join' && myCol === 'w') {
           onlineBlackName = msg.name || 'Tab 2 (Đen)';
           onlineStatus = 'playing';
+          hideOpponentLeftBanner();
           addLog(`⚔️ ${onlineBlackName} đã vào phòng 2 Tab!`);
           bc.postMessage({ kind: 'state', payload: exportStateObject() });
+          updateModeUI();
           renderAll();
         } else if (msg.kind === 'state') {
           applyStateObject(msg.payload, true);
@@ -2754,6 +3295,7 @@
       const code = 'T' + genCode().slice(0, 5);
       const name = getPlayerName(true);
       const fresh = buildFreshState();
+      hideOpponentLeftBanner();
       enterRemoteMatch('localtab', code, 'w', name, 'Đang chờ Tab 2...');
       applyStateObject({ ...fresh, status: 'waiting', whiteName: name, blackName: 'Đang chờ Tab 2...' }, false);
       openBroadcastChannel(code, 'w');
@@ -2765,6 +3307,7 @@
       if (code.length < 4) { showToast('Nhập mã phòng 2 Tab hợp lệ.'); return; }
       const name = getPlayerName(true);
       const fresh = buildFreshState();
+      hideOpponentLeftBanner();
       enterRemoteMatch('localtab', code, 'b', 'Tab 1 (Trắng)', name);
       applyStateObject({ ...fresh, status: 'playing', whiteName: 'Tab 1 (Trắng)', blackName: name }, false);
       openBroadcastChannel(code, 'b');
@@ -2805,7 +3348,7 @@
     }
 
     function surrenderOnline() {
-      if (!isRemoteMode() || !onlineRoomCode || gameOver) return;
+      if (!isRemoteMode() || !onlineRoomCode || gameOver || onlineStatus !== 'playing') return;
       if (gameMode === 'online' && socket && sioConnected) {
         socket.emit('surrender', { code: onlineRoomCode, color: myOnlineColor });
       } else if (gameMode === 'localtab' && bc) {
@@ -2840,7 +3383,7 @@
 
     function leaveOnlineRoom(silent = false) {
       if (gameMode === 'online' && socket && sioConnected && onlineRoomCode) {
-        socket.emit('leave-room', { code: onlineRoomCode });
+        socket.emit('leave-room');
       }
       if (gameMode === 'localtab' && bc) {
         try { bc.postMessage({ kind: 'leave' }); bc.close(); } catch (e) {}
@@ -2851,18 +3394,20 @@
       myOnlineColor = null;
       onlineStatus = 'idle';
       rematchPending = false;
+      hideOpponentLeftBanner();
       closeGameOverModal();
+      closePromotionModal();
       updateModeUI();
 
       if (gameMode === 'online') {
         document.getElementById('game-main').classList.add('hidden');
         document.getElementById('online-lobby').classList.remove('hidden');
-        refreshSocketRooms();
+        refreshSocketRooms(false);
       } else if (gameMode === 'localtab') {
         document.getElementById('game-main').classList.add('hidden');
         document.getElementById('localtab-lobby').classList.remove('hidden');
       }
-      if (!silent) showToast('Đã rời phòng.');
+      if (!silent) showToast('🚪 Đã rời phòng về sảnh.');
     }
 
     /* =========================================================================
@@ -2969,6 +3514,7 @@
       }
       document.getElementById('cap-by-w').textContent = captured.w.length ? captured.w.map(t => PIECE_UNICODE[t]).join('') : '—';
       document.getElementById('cap-by-b').textContent = captured.b.length ? captured.b.map(t => PIECE_UNICODE[t]).join('') : '—';
+      document.getElementById('move-count-badge').textContent = `Nước ${moveCount}`;
     }
 
     function renderStatusBar() {
@@ -2978,13 +3524,16 @@
       const oppSide = mySide === 'w' ? 'b' : 'w';
       const oppCnt = (hands[oppSide] || []).length;
 
+      document.getElementById('info-my-side').textContent =
+        gameMode === 'pvp' ? '♔ Trắng & ♚ Đen' : (mySide === 'w' ? '♔ Trắng' : '♚ Đen');
+
       document.getElementById('online-players-info').innerHTML =
-        `⚪ <strong>${escapeHtml(onlineWhiteName)}</strong> vs ⚫ <strong>${escapeHtml(onlineBlackName)}</strong>`;
+        `♔ <strong>${escapeHtml(onlineWhiteName)}</strong> vs ♚ <strong>${escapeHtml(onlineBlackName)}</strong>`;
 
       dot.className = 'turn-dot';
       if (isRemoteMode() && onlineStatus === 'waiting') {
         dot.classList.add('waiting');
-        txt.textContent = 'Đang chờ đối thủ vào phòng...';
+        txt.textContent = 'Đang chờ đối thủ vào phòng (1/2)...';
       } else if (turn === 'w') {
         txt.textContent = (isRemoteMode() && myOnlineColor === 'w') ? 'Lượt của BẠN (Trắng)' : 'Lượt của Trắng';
       } else {
@@ -3006,7 +3555,8 @@
 
       const cs = document.getElementById('card-played-status');
       if (isRemoteMode() && !isMyTurnInteractive() && !gameOver) {
-        cs.textContent = 'Đang chờ lượt đối thủ...'; cs.style.color = '#fde047';
+        cs.textContent = onlineStatus === 'waiting' ? 'Đang chờ đối thủ vào slot trống...' : 'Đang chờ lượt đối thủ...';
+        cs.style.color = '#fde047';
       } else {
         cs.textContent = cardPlayedThisTurn ? 'Đã dùng bài UNO lượt này' : 'Có thể đánh 1 lá bài lượt này';
         cs.style.color = cardPlayedThisTurn ? '#64748b' : '#22d3ee';
@@ -3015,7 +3565,7 @@
 
     function addLog(m) {
       moveLog.unshift(m);
-      if (moveLog.length > 40) moveLog.pop();
+      if (moveLog.length > 50) moveLog.pop();
       renderHistory();
     }
     function renderHistory() {
@@ -3023,14 +3573,16 @@
     }
 
     /* =========================================================================
-       13. UTILITIES
+       13. UTILITIES & AUTO-REFRESH TIMER
     ========================================================================= */
     function genCode() {
       const c = 'ABCDEFGHJKLMNPQRSTUVWXYZ23456789';
       let s = ''; for (let i = 0; i < 6; i++) s += c[Math.floor(Math.random() * c.length)];
       return s;
     }
-    function escapeHtml(s) { return String(s).replace(/[&<>"']/g, m => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[m])); }
+    function escapeHtml(s) {
+      return String(s).replace(/[&<>"']/g, m => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[m]));
+    }
 
     let toastTimer = null;
     function showToast(msg) {
@@ -3038,7 +3590,7 @@
       t.textContent = msg;
       t.classList.add('show');
       clearTimeout(toastTimer);
-      toastTimer = setTimeout(() => t.classList.remove('show'), 2800);
+      toastTimer = setTimeout(() => t.classList.remove('show'), 3000);
     }
 
     function copyRoomCode() {
@@ -3059,7 +3611,17 @@
     function openRulesModal() { document.getElementById('rules-modal').classList.remove('hidden'); }
     function closeRulesModal() { document.getElementById('rules-modal').classList.add('hidden'); }
 
-    window.onload = () => { newGame(); };
+    // Tự động cập nhật thời gian mở phòng ("X phút trước") mỗi 15 giây khi ở Sảnh Online
+    setInterval(() => {
+      if (gameMode === 'online' && !onlineRoomCode && cachedRooms.length > 0) {
+        renderRoomsBrowser();
+      }
+    }, 15000);
+
+    window.onload = () => {
+      newGame();
+      initSocketIO(false);
+    };
   </script>
 </body>
 </html>
